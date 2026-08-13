@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mylo TTS Reader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #eaeaea;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #a0a0a0;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 16px;
+            color: #eaeaea;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        textarea::placeholder {
+            color: #666;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(0, 0, 0, 0.3);
+            color: #eaeaea;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .range-value {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #00d4ff;
+            margin-top: 4px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff;
+        }
+
+        .btn-play:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #fff;
+        }
+
+        .btn-pause:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(243, 156, 18, 0.3);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-clear {
+            background: rgba(255, 255, 255, 0.1);
+            color: #eaeaea;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-clear:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status.active {
+            display: flex;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+        }
+
+        .status.error {
+            display: flex;
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+        }
+
+        .status.info {
+            display: flex;
+            background: rgba(243, 156, 18, 0.1);
+            border: 1px solid rgba(243, 156, 18, 0.3);
+            color: #f39c12;
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(0, 212, 255, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 212, 255, 0); }
+        }
+
+        .word-count {
+            text-align: right;
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+
+        .highlight-overlay {
+            position: absolute;
+            background: rgba(0, 212, 255, 0.2);
+            border-radius: 4px;
+            pointer-events: none;
+            transition: all 0.1s;
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.8rem; }
+            .controls { flex-direction: column; }
+            .control-group { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔊 Text-to-Speech Reader</h1>
+            <p>Type or paste any text below and click Play to hear it read aloud</p>
+        </header>
+
+        <div class="card">
+            <textarea id="textInput" placeholder="Enter your text here... You can paste entire articles, books, or documents. There is no word limit.">Welcome to the Mylo Text-to-Speech Reader. This tool can read unlimited text aloud using your browser's built-in speech synthesis. Simply type or paste your text, select a voice, adjust speed and pitch, then press Play. Enjoy!</textarea>
+            <div class="word-count" id="wordCount">0 words</div>
+        </div>
+
+        <div class="card">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="voiceSelect">🎙️ Voice</label>
+                    <select id="voiceSelect"></select>
+                </div>
+                <div class="control-group">
+                    <label for="rateRange">⚡ Speed</label>
+                    <input type="range" id="rateRange" min="0.3" max="2" step="0.1" value="1">
+                    <div class="range-value" id="rateValue">1.0x</div>
+                </div>
+                <div class="control-group">
+                    <label for="pitchRange">🎵 Pitch</label>
+                    <input type="range" id="pitchRange" min="0.5" max="2" step="0.1" value="1">
+                    <div class="range-value" id="pitchValue">1.0</div>
+                </div>
+                <div class="control-group">
+                    <label for="volumeRange">🔊 Volume</label>
+                    <input type="range" id="volumeRange" min="0" max="1" step="0.1" value="1">
+                    <div class="range-value" id="volumeValue">100%</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-play" id="playBtn" onclick="speak()">
+                    <span>▶</span> Play
+                </button>
+                <button class="btn-pause" id="pauseBtn" onclick="pauseSpeech()" disabled>
+                    <span>⏸</span> Pause
+                </button>
+                <button class="btn-stop" id="stopBtn" onclick="stopSpeech()" disabled>
+                    <span>⏹</span> Stop
+                </button>
+                <button class="btn-clear" onclick="clearText()">
+                    <span>🗑</span> Clear
+                </button>
+            </div>
+
+            <div class="status" id="statusBox">
+                <div class="pulse"></div>
+                <span id="statusText">Ready</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const rateRange = document.getElementById('rateRange');
+        const pitchRange = document.getElementById('pitchRange');
+        const volumeRange = document.getElementById('volumeRange');
+        const rateValue = document.getElementById('rateValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const volumeValue = document.getElementById('volumeValue');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusBox = document.getElementById('statusBox');
+        const statusText = document.getElementById('statusText');
+        const wordCount = document.getElementById('wordCount');
+
+        let voices = [];
+        let currentUtterance = null;
+        let isPaused = false;
+        let isSpeaking = false;
+
+        // Initialize
+        function init() {
+            loadVoices();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+            updateWordCount();
+        }
+
+        // Load available voices
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+            voiceSelect.innerHTML = '';
+
+            // Filter for English voices and sort by quality
+            const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+            
+            if (englishVoices.length === 0) {
+                showStatus('No English voices found. Using default voice.', 'info');
+                voices.forEach(v => addVoiceOption(v));
+            } else {
+                englishVoices.forEach(v => addVoiceOption(v));
+            }
+
+            // Prefer Google US English or Microsoft voices
+            const preferred = englishVoices.find(v => 
+                v.name.includes('Google US English') || 
+                v.name.includes('Microsoft David') ||
+                v.name.includes('Samantha')
+            );
+            if (preferred) voiceSelect.value = preferred.name;
+        }
+
+        function addVoiceOption(voice) {
+            const option = document.createElement('option');
+            option.value = voice.name;
+            option.textContent = `${voice.name} (${voice.lang})`;
+            voiceSelect.appendChild(option);
+        }
+
+        // Update range displays
+        rateRange.addEventListener('input', () => rateValue.textContent = rateRange.value + 'x');
+        pitchRange.addEventListener('input', () => pitchValue.textContent = pitchRange.value);
+        volumeRange.addEventListener('input', () => volumeValue.textContent = Math.round(volumeRange.value * 100) + '%');
+
+        // Word count
+        textInput.addEventListener('input', updateWordCount);
+        function updateWordCount() {
+            const text = textInput.value.trim();
+            const count = text ? text.split(/\s+/).length : 0;
+            wordCount.textContent = count + ' word' + (count !== 1 ? 's' : '');
+        }
+
+        // Show status
+        function showStatus(message, type) {
+            statusBox.className = 'status ' + type;
+            statusText.textContent = message;
+        }
+
+        function hideStatus() {
+            statusBox.className = 'status';
+        }
+
+        // Main speak function
+        function speak() {
+            const text = textInput.value.trim();
+            if (!text) {
+                showStatus('Please enter some text first!', 'error');
+                return;
+            }
+
+            // Cancel any ongoing speech
+            speechSynthesis.cancel();
+            isPaused = false;
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const selectedVoice = voices.find(v => v.name === voiceSelect.value);
+            if (selectedVoice) utterance.voice = selectedVoice;
+
+            utterance.rate = parseFloat(rateRange.value);
+            utterance.pitch = parseFloat(pitchRange.value);
+            utterance.volume = parseFloat(volumeRange.value);
+
+            utterance.onstart = () => {
+                isSpeaking = true;
+                showStatus('Reading aloud...', 'active');
+                playBtn.disabled = true;
+                pauseBtn.disabled = false;
+                stopBtn.disabled = false;
+            };
+
+            utterance.onend = () => {
+                isSpeaking = false;
+                isPaused = false;
+                hideStatus();
+                playBtn.disabled = false;
+                pauseBtn.disabled = true;
+                stopBtn.disabled = true;
+                pauseBtn.innerHTML = '<span>⏸</span> Pause';
+            };
+
+            utterance.onerror = (e) => {
+                if (e.error !== 'canceled' && e.error !== 'interrupted') {
+                    showStatus('Error: ' + e.error, 'error');
+                }
+                isSpeaking = false;
+                playBtn.disabled = false;
+                pauseBtn.disabled = true;
+                stopBtn.disabled = true;
+            };
+
+            utterance.onpause = () => {
+                showStatus('Paused', 'info');
+            };
+
+            utterance.onresume = () => {
+                showStatus('Reading aloud...', 'active');
+            };
+
+            currentUtterance = utterance;
+            speechSynthesis.speak(utterance);
+        }
+
+        // Pause/Resume
+        function pauseSpeech() {
+            if (!isSpeaking) return;
+
+            if (isPaused) {
+                speechSynthesis.resume();
+                isPaused = false;
+                pauseBtn.innerHTML = '<span>⏸</span> Pause';
+            } else {
+                speechSynthesis.pause();
+                isPaused = true;
+                pauseBtn.innerHTML = '<span>▶</span> Resume';
+            }
+        }
+
+        // Stop
+        function stopSpeech() {
+            speechSynthesis.cancel();
+            isSpeaking = false;
+            isPaused = false;
+            hideStatus();
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+            pauseBtn.innerHTML = '<span>⏸</span> Pause';
+        }
+
+        // Clear text
+        function clearText() {
+            if (confirm('Are you sure you want to clear all text?')) {
+                textInput.value = '';
+                updateWordCount();
+                stopSpeech();
+            }
+        }
+
+        // Handle page unload
+        window.addEventListener('beforeunload', () => {
+            if (isSpeaking) speechSynthesis.cancel();
+        });
+
+        // Chrome bug fix: keep speech alive
+        setInterval(() => {
+            if (isSpeaking && !isPaused && speechSynthesis.paused) {
+                speechSynthesis.resume();
+            }
+        }, 5000);
+
+        init();
+    </script>
+</body>
+</html>
